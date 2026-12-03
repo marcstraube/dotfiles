@@ -1,0 +1,19 @@
+# ============================================================================
+# Atuin — enhanced shell history (optional)
+# ============================================================================
+# Bash HISTFILE (02-history) continues as backup alongside Atuin's SQLite
+# database. Loaded after 40-completion so atuin's Ctrl+R wins over fzf's,
+# whatever the fzf version (fzf before 0.59 always binds Ctrl+R).
+#
+# Requires a precmd_functions/preexec_functions runner: ble.sh 0.4+,
+# bash-preexec, or the copy built into atuin 18.18+ (seen in its init script).
+# Without one, atuin silently fails AND breaks starship by polluting precmd_functions.
+
+if command -v atuin &>/dev/null; then
+    _atuin_init=$(atuin init bash --disable-up-arrow)
+    if [[ ${bash_preexec_imported-} || $_atuin_init == *__atuin_load_builtin_preexec* ]] || \
+       { [[ ${BLE_VERSION-} ]] && ((${_ble_version:-0} >= 400)); }; then
+        eval "$_atuin_init"
+    fi
+    unset _atuin_init
+fi

@@ -1,0 +1,90 @@
+# ============================================================================
+# Environment Variables
+# ============================================================================
+
+# Default editors
+if command -v nvim &> /dev/null; then
+    export VISUAL=nvim
+elif command -v vim &> /dev/null; then
+    export VISUAL=vim
+else
+    export VISUAL=vi
+fi
+export EDITOR="$VISUAL"
+export SUDO_EDITOR="$VISUAL"
+export PAGER=less
+
+# Browser configuration
+if [ -n "${DISPLAY}" ]; then
+    export BROWSER=firefox
+else
+    export BROWSER=w3m
+fi
+
+# PATH configuration
+export PATH="$HOME/.local/bin:$PATH"
+
+# XDG Base Directory
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_CACHE_HOME="$HOME/.cache"
+export XDG_DATA_HOME="$HOME/.local/share"
+
+# GPG/SSH agent: gpg-agent serves SSH keys only where it is set up for it
+# (enable-ssh-support); an agent forwarded by the SSH client and the
+# system's ssh-agent are left alone.
+if command -v gpgconf &> /dev/null; then
+    GPG_TTY=$(tty)
+    export GPG_TTY
+    if [[ -n ${SSH_CONNECTION-} && -S ${SSH_AUTH_SOCK-} ]]; then
+        :  # forwarded agent (ssh -A)
+    elif grep -qs '^[[:space:]]*enable-ssh-support' "${GNUPGHOME:-$HOME/.gnupg}/gpg-agent.conf"; then
+        unset SSH_AGENT_PID
+        SSH_AUTH_SOCK="$(gpgconf --list-dirs agent-ssh-socket)"
+        export SSH_AUTH_SOCK
+        gpg-connect-agent updatestartuptty /bye > /dev/null
+    fi
+fi
+
+# A forwarded agent dies with its SSH connection. Shells in a tmux session
+# keep that socket path after a reattach from a new connection; tmux holds
+# the new one in the session environment (update-environment). Before each
+# prompt, and before each command where bash-preexec or ble.sh runs hooks
+# (so the first command after a reattach works too), take it from there,
+# but only when the current socket is gone.
+if [[ -n ${TMUX-} ]]; then
+    _agent_sock_refresh() {
+        [[ -n ${SSH_AUTH_SOCK-} && ! -S $SSH_AUTH_SOCK ]] || return 0
+        local line
+        line=$(tmux show-environment SSH_AUTH_SOCK 2> /dev/null) || return 0
+        line=${line#SSH_AUTH_SOCK=}
+        [[ -S $line ]] && export SSH_AUTH_SOCK=$line
+        return 0
+    }
+    [[ "$PROMPT_COMMAND" != *_agent_sock_refresh* ]] && PROMPT_COMMAND="_agent_sock_refresh${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+    [[ " ${preexec_functions[*]-} " != *" _agent_sock_refresh "* ]] && preexec_functions+=(_agent_sock_refresh)
+fi
+
+# fzf configuration. Colors: a theme file from hyprdsktp if present,
+# else the terminal's ANSI palette. FZF_DEFAULT_OPTS is read after the
+# file and would override it, so it only carries colors without one.
+export FZF_DEFAULT_OPTS='
+  --height=40%
+  --layout=reverse
+  --info=inline
+  --border
+  --preview-window=right:60%
+'
+if [[ -f ~/.config/fzf/hyprdsktp ]]; then
+    export FZF_DEFAULT_OPTS_FILE=~/.config/fzf/hyprdsktp
+else
+    FZF_DEFAULT_OPTS+='
+  --color=fg:-1,bg:-1,hl:red,fg+:-1:bold,bg+:bright-black,hl+:red:bold
+  --color=info:magenta,prompt:magenta,pointer:bright-magenta
+  --color=marker:bright-magenta,spinner:bright-magenta,header:red
+'
+fi
+
+if command -v fd &> /dev/null; then
+    export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
+    export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+fi

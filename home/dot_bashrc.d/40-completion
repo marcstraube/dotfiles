@@ -1,0 +1,53 @@
+# ============================================================================
+# Completion Configuration
+# ============================================================================
+
+# Bash completion
+if [ -r /usr/share/bash-completion/bash_completion ]; then
+    . /usr/share/bash-completion/bash_completion
+fi
+
+# Git completion (Arch: /usr/share/git, EL: bash-completion directory)
+for _gc in /usr/share/git/completion/git-completion.bash \
+           /usr/share/bash-completion/completions/git; do
+    if [ -r "$_gc" ]; then
+        # shellcheck source=/dev/null
+        . "$_gc"
+        # Enable completion for git aliases
+        __git_complete g __git_main
+        __git_complete gco _git_checkout
+        __git_complete gb _git_branch
+        __git_complete gd _git_diff
+        __git_complete gl _git_log
+        break
+    fi
+done
+unset _gc
+
+# Symfony autocomplete
+if command -v symfony &> /dev/null; then
+    complete -C "/usr/bin/symfony self:autocomplete" symfony
+fi
+
+# fzf key bindings and completion. ble.sh replaces readline, so fzf's own
+# scripts do not work there; ble.sh ships integrations that must be imported.
+if [[ ${BLE_VERSION-} ]]; then
+    if command -v fzf &> /dev/null; then
+        ble-import -d integration/fzf-completion
+        ble-import integration/fzf-key-bindings
+    fi
+elif command -v fzf &> /dev/null; then
+    # fzf 0.48+ prints both scripts itself; older ones ship them as files
+    # (Arch: /usr/share/fzf, EL: /usr/share/fzf/shell + bash-completion)
+    if _fzf_init=$(fzf --bash 2>/dev/null); then
+        eval "$_fzf_init"
+    else
+        for _f in /usr/share/fzf/key-bindings.bash /usr/share/fzf/shell/key-bindings.bash \
+                  /usr/share/fzf/completion.bash; do
+            # shellcheck source=/dev/null
+            [ -r "$_f" ] && source "$_f"
+        done
+        unset _f
+    fi
+    unset _fzf_init
+fi

@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Report required packages from .chezmoidata/packages.yaml that are not
+# installed. Runs on every apply; silent when everything is present.
+# Never installs. Optional packages: see run_onchange_after_21-*.
+
+{{ $distro := includeTemplate "distro" . -}}
+{{- $server := eq (get . "profile" | default "workstation") "server" -}}
+{{- $list := get .packages $distro | default list -}}
+{{- $extra := ternary "aur" "epel" (eq $distro "arch") -}}
+have() { command -v "$1" >/dev/null 2>&1; }
+missing=() missing_extra=()
+
+{{ range $list -}}
+{{-   if and (not (get . "optional")) (not (and $server (get . "workstation"))) -}}
+{{-     $check := "" -}}
+{{-     if get . "path" -}}{{ $check = printf "[[ -e %s ]]" (get . "path" | quote) }}
+{{-     else -}}{{ $check = printf "have %s" (.bin | quote) }}{{ end -}}
+{{-     $cond := "" -}}
+{{-     if get . "needed_by" -}}{{ $cond = printf "have %s && " (get . "needed_by" | quote) }}{{ end -}}
+{{-     if get . $extra -}}
+if {{ $cond }}! {{ $check }}; then missing_extra+=({{ .pkg | quote }}); fi
+{{     else -}}
+if {{ $cond }}! {{ $check }}; then missing+=({{ .pkg | quote }}); fi
+{{     end -}}
+{{-   end -}}
+{{ end }}
+{{- if eq $distro "arch" }}
+if ((${#missing[@]})); then
+    printf 'dotfiles: missing packages: %s\n' "${missing[*]}" >&2
+    printf '  install with: sudo pacman -S --needed %s\n' "${missing[*]}" >&2
+fi
+if ((${#missing_extra[@]})); then
+    helper=
+    for h in paru yay; do have "$h" && helper=$h && break; done
+    printf 'dotfiles: missing AUR packages: %s\n' "${missing_extra[*]}" >&2
+    if [[ -n $helper ]]; then
+        printf '  install with: %s -S --needed %s\n' "$helper" "${missing_extra[*]}" >&2
+    else
+        printf '  install from the AUR\n' >&2
+    fi
+fi
+{{- else if eq $distro "el" }}
+missing+=("${missing_extra[@]}")
+if ((${#missing[@]})); then
+    printf 'dotfiles: missing packages: %s\n' "${missing[*]}" >&2
+    if ((${#missing_extra[@]})); then
+        printf '  some come from EPEL: sudo dnf install epel-release\n' >&2
+    fi
+    printf '  install with: sudo dnf install %s\n' "${missing[*]}" >&2
+fi
+{{- end }}
+exit 0

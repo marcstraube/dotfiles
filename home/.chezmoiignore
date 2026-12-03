@@ -1,0 +1,25 @@
+{{- /* Targets chezmoi leaves out on this machine. Add your own lines in your
+       copy of the repository; ignored files that already exist are kept. */ -}}
+{{- $distro := includeTemplate "distro" . }}
+{{- $profile := get . "profile" | default "workstation" }}
+
+{{- if ne $distro "arch" }}
+# Package update check for the login banner: pacman-contrib's checkupdates
+.config/systemd/user/checkupdates.service
+.config/systemd/user/checkupdates.timer
+{{- end }}
+
+{{- if eq $profile "server" }}
+# Server profile: shell, tmux, prompt, git and the nvim core only
+.claude
+.claude/**
+.config/ghostty
+.config/ghostty/**
+.config/nvim/lua/plugins
+.config/nvim/lua/plugins/**
+.config/nvim/lazy-lock.json
+.config/systemd/user/checkupdates.service
+.config/systemd/user/checkupdates.timer
+.bashrc.d/31-lmstudio
+.bashrc.d/32-ollama
+{{- end }}

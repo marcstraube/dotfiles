@@ -1,0 +1,9 @@
+# Local Claude Code project data (settings, plans, notes) stays private.
+# Ignore the contents, not the directory, so single files can be re-included
+# with a "!.claude/<file>" line below.
+.claude/*
+
+# Editor and OS leftovers
+*.swp
+*~
+.DS_Store

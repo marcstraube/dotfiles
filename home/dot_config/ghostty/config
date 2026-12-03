@@ -1,0 +1,25 @@
+# Ghostty configuration
+# All options and defaults: `ghostty +show-config --default --docs`
+# or https://ghostty.org/docs/config
+
+# Font
+font-family = FiraCode Nerd Font Mono
+font-size = 12
+
+# Symmetric padding on all four edges (default is 2px + asymmetric leftover).
+window-padding-x = 6
+window-padding-y = 6
+window-padding-balance = true
+
+# Theme — static defaults; hyprdsktp may overlay dynamic colors when active
+config-file = default-theme
+config-file = ?theme-hyprdsktp
+
+# SSH: install Ghostty's terminfo on remote hosts that lack it (needs `tic`
+# there), else fall back to TERM=xterm-256color. Only for ssh run directly
+# from Ghostty's shell, not from inside tmux (TERM is tmux-256color there).
+shell-integration-features = ssh-env,ssh-terminfo
+
+# Pass ctrl+enter to programs (Claude Code sends a message immediately with
+# it) instead of toggling fullscreen; the window manager handles fullscreen.
+keybind = ctrl+enter=unbind

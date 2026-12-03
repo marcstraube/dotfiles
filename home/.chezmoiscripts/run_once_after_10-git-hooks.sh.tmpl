@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Use the repository's own hooks (pre-push lint) from .githooks/.
+# chezmoi clones without git (built-in client); without git there is
+# nothing to push, so skip instead of stopping the following scripts.
+command -v git >/dev/null 2>&1 || exit 0
+git -C {{ .chezmoi.workingTree | quote }} config core.hooksPath .githooks

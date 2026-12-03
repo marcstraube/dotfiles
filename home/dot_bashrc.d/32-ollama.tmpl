@@ -1,0 +1,11 @@
+{{- with dig "ollama" "host" "" . -}}
+# ============================================================================
+# Remote Ollama server (URL from chezmoi data, see .chezmoi.toml.tmpl)
+# Used by the ollama CLI and by codecompanion in nvim. A value already set in
+# the environment wins.
+# ============================================================================
+
+if [ -z "${OLLAMA_HOST-}" ]; then
+    export OLLAMA_HOST={{ . | quote }}
+fi
+{{ end -}}

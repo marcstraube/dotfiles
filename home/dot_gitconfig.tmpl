@@ -1,0 +1,72 @@
+# Managed by chezmoi as a template: personal values come from the local
+# chezmoi data (asked once on `chezmoi init`). Change settings here, not with
+# `git config --global`, which would only edit the installed copy.
+# No core.editor: git falls back to $VISUAL/$EDITOR (see .bashrc.d/01-environment).
+[user]
+{{- with dig "git" "name" "" . }}
+	name = {{ . | quote }}
+{{- end }}
+{{- with dig "git" "email" "" . }}
+	email = {{ . | quote }}
+{{- end }}
+{{- with dig "git" "signingkey" "" . }}
+	signingkey = {{ . | quote }}
+[commit]
+	gpgsign = true
+{{- end }}
+{{- /* Diff/merge tool: nvimdiff, else vimdiff, else git's own default.
+       Checked on chezmoi apply; re-apply after installing an editor. */}}
+{{- $difftool := "" }}
+{{- if lookPath "nvim" }}{{ $difftool = "nvimdiff" }}
+{{- else if lookPath "vim" }}{{ $difftool = "vimdiff" }}{{ end }}
+[init]
+	defaultBranch = main
+[fetch]
+	# Drop remote-tracking branches that are gone on the remote
+	prune = true
+[branch]
+	# git branch lists the most recently used branches first
+	sort = -committerdate
+[rebase]
+	# Stash local changes before a rebase (also git pull) and restore them after
+	autoStash = true
+[pull]
+	rebase = true
+[push]
+	autoSetupRemote = true
+[diff]
+	# Better diffs for moved and reordered code; moved lines get their own color
+	algorithm = histogram
+	colorMoved = zebra
+[merge]
+	# Conflict markers include the common ancestor, without lines both sides share
+	conflictStyle = zdiff3
+{{- with $difftool }}
+	tool = {{ . }}
+[diff]
+	tool = {{ . }}
+[difftool]
+	prompt = false
+[mergetool]
+	prompt = false
+	keepBackup = false
+{{- end }}
+{{- /* delta as pager: syntax highlighting, n/N jump between
+       files. Checked on chezmoi apply, like the diff tool above. */}}
+{{- if lookPath "delta" }}
+[core]
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+{{- end }}
+{{- with lookPath "gh" }}
+# GitHub over HTTPS authenticates through the GitHub CLI
+[credential "https://github.com"]
+	helper =
+	helper = !{{ . }} auth git-credential
+[credential "https://gist.github.com"]
+	helper =
+	helper = !{{ . }} auth git-credential
+{{- end }}

@@ -1,0 +1,31 @@
+# REST Client Example
+# Open this file in nvim and press <leader>rr on a request to run it.
+# Variables: @name = value here, or http-client.env.json next to the file
+# (pick the environment with <leader>re).
+
+@base = https://jsonplaceholder.typicode.com
+
+### Simple GET request
+GET https://api.github.com/users/github
+
+### GET with headers
+GET {{base}}/posts/1
+Accept: application/json
+
+### POST request
+POST {{base}}/posts
+Content-Type: application/json
+
+{
+  "title": "foo",
+  "body": "bar",
+  "userId": 1
+}
+
+### GraphQL over plain POST
+POST https://countries.trevorblades.com/graphql
+Content-Type: application/json
+
+{
+  "query": "{ country(code: \"DE\") { name capital } }"
+}

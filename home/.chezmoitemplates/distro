@@ -1,0 +1,9 @@
+{{- /* Package list for this system: "arch", "el" (RHEL and rebuilds such as
+       Rocky or AlmaLinux) or "" (unknown: package checks stay silent). */ -}}
+{{- $id := dig "osRelease" "id" "" .chezmoi -}}
+{{- $like := splitList " " (dig "osRelease" "idLike" "" .chezmoi) -}}
+{{- if eq $id "arch" -}}
+arch
+{{- else if or (has $id (list "rhel" "rocky" "almalinux" "centos" "ol")) (has "rhel" $like) -}}
+el
+{{- end -}}

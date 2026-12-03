@@ -1,0 +1,20 @@
+# ============================================================================
+# NeoVim Aliases
+# ============================================================================
+
+if command -v nvim &> /dev/null; then
+    alias vim='nvim'
+    alias vi='nvim'
+    alias v='nvim'
+
+    # Diff
+    nvimdiff() {
+        nvim -d -- "$@"
+    }
+    alias vimdiff='nvimdiff'
+
+    # Edit configs quickly
+    alias nvimrc='nvim ~/.config/nvim/init.lua'
+    alias bashrc='nvim ~/.bashrc'
+    alias bashrcd='nvim ~/.bashrc.d/'
+fi

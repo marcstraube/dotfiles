@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Enable the user timers shipped in dot_config/systemd/user/. Re-runs when
+# any unit file changes (hashes below).
+{{ range (glob (joinPath .chezmoi.sourceDir "dot_config/systemd/user/*")) -}}
+# {{ base . }}: {{ include . | sha256sum }}
+{{ end -}}
+
+# Only timers that are installed: one left out with .chezmoiignore is skipped.
+timers=()
+{{ range (glob (joinPath .chezmoi.sourceDir "dot_config/systemd/user/*.timer")) -}}
+[[ -f {{ joinPath $.chezmoi.destDir ".config/systemd/user" (base .) | quote }} ]] && timers+=({{ base . | quote }})
+{{ end -}}
+((${#timers[@]})) || exit 0
+command -v systemctl >/dev/null 2>&1 || exit 0
+
+# Without a user manager (e.g. apply through sudo -u or su) fail, so that
+# chezmoi runs this script again on the next apply instead of marking it done.
+if ! systemctl --user show-environment >/dev/null 2>&1; then
+    printf 'dotfiles: no systemd user session; timers not enabled: %s\n' "${timers[*]}" >&2
+    printf '  run chezmoi apply again from a login session\n' >&2
+    exit 1
+fi
+
+systemctl --user daemon-reload
+systemctl --user enable --now "${timers[@]}"

@@ -1,0 +1,93 @@
+# Tools the dotfiles expect. Single source of truth: the apply-time check
+# reads it, and provisioning tools can install from it. One list per
+# distribution (see .chezmoitemplates/distro); unknown systems are not checked.
+#
+#   bin:       command looked up in PATH          (or)
+#   path:      file whose existence is checked, for tools without a command
+#   pkg:       package that provides it on this distribution
+#   aur:       true if the package comes from the AUR (arch)
+#   epel:      true if the package comes from EPEL (el)
+#   optional:  true if the dotfiles only enable a feature when it is present
+#   for:       what an optional package is used for
+#   needed_by: only required when this command is installed
+#   workstation: true if not checked with the server profile (desktop, AI,
+#              nvim plugins)
+packages:
+  arch:
+    # Required: used without a presence check
+    - { bin: git,          pkg: git }
+    - { bin: jq,           pkg: jq }
+    - { bin: curl,         pkg: curl }
+    - { bin: checkupdates, pkg: pacman-contrib }
+    - { bin: tree-sitter,  pkg: tree-sitter-cli, needed_by: nvim, workstation: true }
+    - { bin: npm,          pkg: npm,        needed_by: nvim, workstation: true }   # Mason: most language servers
+    - { bin: unzip,        pkg: unzip,      needed_by: nvim, workstation: true }   # Mason: release archives
+    - { bin: make,         pkg: make,       needed_by: nvim, workstation: true }   # telescope-fzf-native, LuaSnip
+    - { bin: cc,           pkg: gcc,        needed_by: nvim, workstation: true }
+
+    # Optional: features are enabled only when the tool is installed
+    - { bin: nvim,        pkg: neovim,     optional: true, for: "editor and nvim config" }
+    - { bin: starship,    pkg: starship,   optional: true, for: "prompt" }
+    - { bin: tmux,        pkg: tmux,       optional: true, for: "sessions, auto-attach on SSH" }
+    - { bin: eza,         pkg: eza,        optional: true, for: "modern aliases" }
+    - { bin: bat,         pkg: bat,        optional: true, for: "modern aliases, previews" }
+    - { bin: rg,          pkg: ripgrep,    optional: true, for: "modern aliases, Telescope live grep in nvim" }
+    - { bin: fd,          pkg: fd,         optional: true, for: "modern aliases, fzf source" }
+    - { bin: fzf,         pkg: fzf,        optional: true, for: "fuzzy finder bindings" }
+    - { bin: zoxide,      pkg: zoxide,     optional: true, for: "smart cd" }
+    - { bin: dust,        pkg: dust,       optional: true, for: "modern aliases" }
+    - { bin: duf,         pkg: duf,        optional: true, for: "modern aliases" }
+    - { bin: btop,        pkg: btop,       optional: true, for: "modern aliases" }
+    - { bin: procs,       pkg: procs,      optional: true, for: "modern aliases" }
+    - { path: /usr/share/bash-completion/bash_completion, pkg: bash-completion, optional: true, for: "command completion" }
+    - { path: /usr/share/nvm/init-nvm.sh, pkg: nvm, optional: true, for: "node/npm via nvm, lazy loaded" }
+    - { bin: age,         pkg: age,        optional: true, for: "secrets helpers" }
+    - { bin: sops,        pkg: sops,       optional: true, for: "secrets helpers" }
+    - { bin: direnv,      pkg: direnv,     optional: true, for: "per-directory environments" }
+    - { bin: atuin,       pkg: atuin,      optional: true, for: "shell history" }
+    - { bin: notify-send, pkg: libnotify,  optional: true, for: "usage limit alerts in Claude status line", workstation: true }
+    - { bin: gh,          pkg: github-cli, optional: true, for: "pull request in Claude status line", workstation: true }
+    - { bin: delta,       pkg: git-delta,  optional: true, for: "git diff pager" }
+    - { bin: glow,        pkg: glow,       optional: true, for: "dothelp keys/docs rendering" }
+    - { bin: xdg-open,    pkg: xdg-utils,  optional: true, for: "Ctrl+click links in tmux", workstation: true }
+    - { path: /usr/share/terminfo/x/xterm-ghostty, pkg: ghostty-terminfo, optional: true, for: "tmux over SSH from Ghostty" }
+    - { bin: lazygit,     pkg: lazygit,    optional: true, for: "LazyGit in nvim (Leader gg)", workstation: true }
+    - { path: /usr/share/fonts/TTF/FiraCodeNerdFontMono-Regular.ttf, pkg: ttf-firacode-nerd, optional: true, for: "Ghostty font; icons in Starship, ble.sh, nvim, tmux", workstation: true }
+    - { bin: claude-agent-acp, pkg: claude-agent-acp, aur: true, optional: true, for: "Claude Code chat in nvim", workstation: true }
+    - { bin: agy,         pkg: antigravity-cli, aur: true, optional: true, for: "Antigravity chat in nvim", workstation: true }
+    - { bin: pokemon-colorscripts, pkg: pokemon-colorscripts-git, aur: true, optional: true, for: "art in the login banner" }
+    - { bin: symfony,     pkg: symfony-cli, aur: true, optional: true, for: "symfony completion" }
+    # ble.sh 0.4+ only (older versions are skipped by .bashrc); the contrib
+    # integration file exists from 0.4 on. Switch to the blesh package once 0.4 is released.
+    - { path: /usr/share/blesh/contrib/integration/bash-preexec.bash, pkg: blesh-git, aur: true, optional: true, for: "line editor with syntax highlighting and suggestions, needs 0.4+" }
+
+  # RHEL 9+ and rebuilds (Rocky, AlmaLinux). Packages marked epel need
+  # `dnf install epel-release` first. atuin from EPEL pulls in bash-preexec. Tools missing from the repositories
+  # (starship, eza, direnv, sops, glow, lazygit, dust, ble.sh) are not listed:
+  # install release binaries into ~/.local/bin if wanted. EPEL's neovim is
+  # older than 0.12 and starts without plugins, so the plugin build tools are
+  # not checked here; with a newer nvim see docs/nvim.md.
+  el:
+    # Required: used without a presence check
+    - { bin: git,          pkg: git }
+    - { bin: jq,           pkg: jq }
+    - { bin: curl,         pkg: curl }
+
+    # Optional: features are enabled only when the tool is installed
+    - { bin: nvim,        pkg: neovim,     epel: true, optional: true, for: "editor and nvim config" }
+    - { bin: tmux,        pkg: tmux,       optional: true, for: "sessions, auto-attach on SSH" }
+    - { bin: bat,         pkg: bat,        epel: true, optional: true, for: "modern aliases, previews" }
+    - { bin: rg,          pkg: ripgrep,    epel: true, optional: true, for: "modern aliases, Telescope live grep in nvim" }
+    - { bin: fd,          pkg: fd-find,    epel: true, optional: true, for: "modern aliases, fzf source" }
+    - { bin: fzf,         pkg: fzf,        epel: true, optional: true, for: "fuzzy finder bindings" }
+    - { bin: zoxide,      pkg: zoxide,     epel: true, optional: true, for: "smart cd" }
+    - { bin: duf,         pkg: duf,        epel: true, optional: true, for: "modern aliases" }
+    - { bin: btop,        pkg: btop,       epel: true, optional: true, for: "modern aliases" }
+    - { bin: procs,       pkg: procs,      epel: true, optional: true, for: "modern aliases" }
+    - { path: /usr/share/bash-completion/bash_completion, pkg: bash-completion, optional: true, for: "command completion" }
+    - { bin: age,         pkg: age,        epel: true, optional: true, for: "secrets helpers" }
+    - { bin: atuin,       pkg: atuin,      epel: true, optional: true, for: "shell history" }
+    - { bin: gh,          pkg: gh,         epel: true, optional: true, for: "pull request in Claude status line", workstation: true }
+    - { bin: delta,       pkg: git-delta,  epel: true, optional: true, for: "git diff pager" }
+    - { bin: notify-send, pkg: libnotify,  optional: true, for: "usage limit alerts in Claude status line", workstation: true }
+    - { bin: xdg-open,    pkg: xdg-utils,  optional: true, for: "Ctrl+click links in tmux", workstation: true }

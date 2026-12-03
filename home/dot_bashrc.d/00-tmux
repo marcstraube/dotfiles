@@ -1,0 +1,54 @@
+# ============================================================================
+# tmux - Auto-attach on SSH login + `ta` session helper
+# Loaded first: the outer SSH shell execs into tmux before loading the rest,
+# the shell inside tmux then sources the full config.
+# ============================================================================
+
+command -v tmux &> /dev/null || return 0
+
+# ta [name] - Attach to a session (created if missing)
+#   no name:     most recently used session, or new "main"
+#                (inside tmux: the last session, else the session tree)
+#   inside tmux: switch client instead of nesting
+ta() {
+    if [[ -n $TMUX ]]; then
+        if [[ -z $1 ]]; then
+            tmux switch-client -l 2> /dev/null || tmux choose-tree -Zs
+        else
+            tmux has-session -t "=$1" 2> /dev/null || tmux new-session -d -s "$1"
+            tmux switch-client -t "=$1"
+        fi
+    elif [[ -z $1 ]]; then
+        if tmux has-session 2> /dev/null; then
+            tmux attach-session
+        else
+            tmux new-session -s main
+        fi
+    else
+        tmux new-session -A -s "$1"
+    fi
+}
+
+# Session names are matched literally: compgen -W would expand $(...) in them.
+_ta_complete() {
+    local cur=${COMP_WORDS[COMP_CWORD]} s
+    COMPREPLY=()
+    while IFS= read -r s; do
+        [[ $s == "$cur"* ]] && COMPREPLY+=("$s")
+    done < <(tmux list-sessions -F '#S' 2> /dev/null)
+}
+complete -F _ta_complete ta
+
+# Auto-attach on SSH login; leaving tmux (detach or last window closed) logs
+# out. If tmux fails to start (e.g. unknown $TERM without its terminfo), the
+# login continues as a plain shell instead of closing the connection.
+# Skip: already in tmux, no TTY, IDE terminals, or NO_TMUX set.
+# Escape hatch: ssh -t <host> 'NO_TMUX=1 exec bash -i'
+if [[ -n $SSH_CONNECTION && -z $TMUX && -z $NO_TMUX && -t 0 && -t 1 ]] \
+    && [[ $TERMINAL_EMULATOR != JetBrains-JediTerm && $TERM_PROGRAM != vscode ]]; then
+    if tmux has-session 2> /dev/null; then
+        tmux attach-session
+    else
+        tmux new-session -s main
+    fi && exit
+fi

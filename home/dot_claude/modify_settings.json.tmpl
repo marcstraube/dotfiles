@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# chezmoi modify_ script for ~/.claude/settings.json.
+# stdin: the current file (empty if it does not exist); stdout: the new file.
+#
+# The managed part lives in home/.chezmoitemplates/claude-settings.json and is
+# deep-merged over the current file: managed keys win, everything Claude Code
+# writes on its own (permissions, local plugins, ...) stays local and never
+# reaches the repository. Arrays such as hooks are replaced as a whole, except
+# permissions.allow/ask/deny: local and managed rules are combined, so local
+# rules survive. A rule removed from the managed part therefore stays in the
+# local file until it is deleted there as well.
+set -euo pipefail
+
+current=$(cat)
+[[ -n ${current//[[:space:]]/} ]] || current='{}'
+
+if ! command -v jq >/dev/null 2>&1; then
+    echo "modify settings.json: jq not found, leaving the file unchanged" >&2
+    printf '%s\n' "$current"
+    exit 0
+fi
+
+managed=$(cat <<'MANAGED'
+{{ includeTemplate "claude-settings.json" . | trim }}
+MANAGED
+)
+
+# Plugins that only work with an application are managed only where that
+# application is on PATH at `chezmoi apply`. A marketplace is kept while one
+# of its managed plugins is left. A plugin enabled earlier stays in the local
+# file; remove it there by hand.
+{{- $needs := dict
+    "clangd-lsp@claude-plugins-official" "clangd"
+    "phpstorm-plugin@phpstorm-marketplace" "phpstorm"
+    "obsidian@obsidian-skills" "obsidian" }}
+{{- $missing := list }}
+{{- range $plugin, $bin := $needs }}
+{{-   if not (lookPath $bin) }}{{ $missing = append $missing $plugin }}{{ end }}
+{{- end }}
+missing={{ $missing | toJson | squote }}
+
+jq --indent 2 --argjson managed "$managed" --argjson missing "$missing" '
+    . as $cur
+    | ($managed
+        | .enabledPlugins |= with_entries(select(.key as $k | any($missing[]; . == $k) | not))
+        | (.enabledPlugins | keys | map(split("@")[1])) as $used
+        | .extraKnownMarketplaces |= with_entries(select(.key as $m | any($used[]; . == $m)))
+      ) as $managed
+    | ($cur * $managed)
+    | reduce ("allow", "ask", "deny") as $k (.;
+        if ($cur.permissions[$k] // $managed.permissions[$k]) == null then .
+        else .permissions[$k] = reduce
+            (($cur.permissions[$k] // []) + ($managed.permissions[$k] // []))[] as $rule
+            ([]; if any(.[]; . == $rule) then . else . + [$rule] end)
+        end)
+' <<<"$current"

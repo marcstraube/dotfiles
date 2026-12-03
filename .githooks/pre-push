@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Pre-push lint for the dotfiles: bash -n and shellcheck on the tracked
+# shell files and on the shell templates (setup scripts, modify_ scripts,
+# bashrc.d templates), rendered with the current chezmoi data.
+# Enabled via core.hooksPath (see .chezmoiscripts).
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+fail=0
+
+lint() {    # lint <file to check> <name to report>
+    if ! bash -n "$1"; then
+        echo "  bash -n failed: $2" >&2
+        fail=1
+    fi
+    if command -v shellcheck >/dev/null 2>&1 &&
+        ! shellcheck -s bash -S warning "$1"; then
+        echo "  shellcheck failed: $2" >&2
+        fail=1
+    fi
+}
+
+mapfile -t files < <(git ls-files | grep -E \
+    '^(home/dot_bashrc|home/dot_bashrc\.d/[^/]+|home/dot_claude/.+\.sh|\.githooks/[^/]+)$' |
+    grep -vE '\.(md|tmpl)$')   # templates are linted rendered, below
+for f in "${files[@]}"; do
+    lint "$f" "$f"
+done
+
+if command -v chezmoi >/dev/null 2>&1; then
+    tmp=$(mktemp)
+    trap 'rm -f "$tmp"' EXIT
+    while IFS= read -r t; do
+        if ! chezmoi --source "$root" execute-template <"$t" >"$tmp"; then
+            echo "  template failed to render: $t" >&2
+            fail=1
+            continue
+        fi
+        lint "$tmp" "$t"
+    done < <(git ls-files 'home/.chezmoiscripts/*.sh.tmpl' ':(glob)home/**/modify_*.tmpl' 'home/dot_bashrc.d/*.tmpl')
+fi
+
+command -v shellcheck >/dev/null 2>&1 || echo "  (shellcheck not installed, ran bash -n only)" >&2
+
+# Nerd Font icons and Powerline glyphs live in the Private Use Areas. Editors
+# and tools drop or garble them silently, so tracked files use escapes
+# (\uXXXX, \UXXXXXXXX) instead; see CLAUDE.md.
+if LC_ALL=C.UTF-8 git grep -nIP '[\x{E000}-\x{F8FF}\x{F0000}-\x{10FFFF}]' >&2; then
+    echo "  raw Private Use Area characters above: write them as escapes" >&2
+    fail=1
+fi
+
+if ((fail)); then
+    echo "Pre-push lint failed. Push aborted." >&2
+    exit 1
+fi

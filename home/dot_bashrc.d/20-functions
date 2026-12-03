@@ -1,0 +1,187 @@
+# ============================================================================
+# Shell Functions
+# ============================================================================
+
+# Fast and easy file backup
+bu() {
+    if [ -z "$1" ]; then
+        echo "Usage: bu <file>"
+        return 1
+    fi
+    command cp -v --preserve=mode,timestamps -- "${1}" "${1}-$(date +%Y%m%d%H%M).backup"
+}
+
+# Create new archive (FIXED)
+compress() {
+    if [ -z "$1" ] || [ -z "$2" ]; then
+        echo "Usage: compress <archive.ext> <files...>"
+        return 1
+    fi
+
+    local archive="$1"
+    shift
+
+    case "${archive}" in
+        *.tar.bz2)  tar cjf "${archive}" "$@" ;;
+        *.tar.gz)   tar czf "${archive}" "$@" ;;
+        *.tgz)      tar czf "${archive}" "$@" ;;
+        *.tar.xz)   tar cJf "${archive}" "$@" ;;
+        *.zip)      zip -r "${archive}" "$@" ;;
+        *.7z)       7z a "${archive}" "$@" ;;
+        *.rar)      rar a "${archive}" "$@" ;;
+        *)          echo "Error: Unsupported archive format"
+                    echo "Supported: .tar.gz, .tar.bz2, .tar.xz, .tgz, .zip, .7z, .rar"
+                    return 1 ;;
+    esac
+}
+
+# Extract the most common archive file types (FIXED)
+extract() {
+    if [ -z "$1" ]; then
+        echo "Usage: extract <archive>"
+        return 1
+    fi
+
+    if [ ! -f "$1" ]; then
+        echo "Error: '$1' is not a valid file"
+        return 1
+    fi
+
+    case "$1" in
+        *.tar.bz2|*.tbz2)   tar xjf "$1" ;;
+        *.tar.gz|*.tgz)     tar xzf "$1" ;;
+        *.tar.xz|*.txz)     tar xJf "$1" ;;
+        *.tar)              tar xf "$1" ;;
+        *.bz2)              bunzip2 "$1" ;;
+        *.gz)               gunzip "$1" ;;
+        *.zip)              unzip "$1" ;;
+        *.7z)               7z x "$1" ;;
+        *.rar)              unrar x "$1" ;;
+        *.Z)                uncompress "$1" ;;
+        *.xz)               unxz "$1" ;;
+        *.zst)              unzstd "$1" ;;
+        *)                  echo "Error: '$1' cannot be extracted"
+                            echo "Unsupported format"
+                            return 1 ;;
+    esac
+}
+
+# Create directory and change into it
+mkcd() {
+    if [ -z "$1" ]; then
+        echo "Usage: mkcd <directory>"
+        return 1
+    fi
+    mkdir -p -v "$1" && cd "$1" || return 1
+}
+
+# Make a new alias and persist it
+mkalias() {
+    if [ -z "$1" ] || [ -z "$2" ]; then
+        echo "Usage: mkalias <name> \"<command>\""
+        return 1
+    fi
+    # %q quotes the command, so $(...) in it runs when the alias is used,
+    # not every time the file is sourced
+    printf 'alias %s=%q\n' "$1" "$2" >> "${HOME}/.bashrc.d/99-custom-aliases"
+    # shellcheck disable=SC2139  # expand at define time — that's the point of mkalias
+    alias "${1}=${2}"
+    echo "Alias created: ${1}='${2}'"
+}
+
+# Remove an alias
+rmalias() {
+    if [ -z "$1" ]; then
+        echo "Usage: rmalias <alias-name>"
+        return 1
+    fi
+    unalias "$1" 2>/dev/null && \
+    sed -i "/alias ${1}=/d" "${HOME}/.bashrc.d/99-custom-aliases" && \
+    echo "Alias removed: $1"
+}
+
+# Clone AUR package
+aurclone() {
+    if [ -z "$1" ]; then
+        echo "Usage: aurclone <package-name>"
+        return 1
+    fi
+    git clone "https://aur.archlinux.org/${1}.git"
+}
+
+# Find and cd to directory (requires fzf + fd)
+if command -v fzf &> /dev/null && command -v fd &> /dev/null; then
+    fcd() {
+        local dir
+        local preview='ls --color -1'
+        command -v eza &> /dev/null && preview='eza --tree --level=2 --icons=always --color=always'
+        dir=$(fd --type d --hidden --follow --exclude .git | fzf --preview "$preview {}") && cd "$dir" || return
+    }
+fi
+
+# Search and edit file with fzf + nvim
+if command -v fzf &> /dev/null; then
+    fe() {
+        local file
+        local preview='head -50'
+        command -v bat &> /dev/null && preview='bat --color=always --style=numbers --line-range=:500'
+        file=$(fzf --preview "$preview {}") && ${EDITOR:-vi} -- "$file"
+    }
+fi
+
+# Git checkout branch with fzf
+if command -v fzf &> /dev/null; then
+    gcof() {
+        local branch
+        # Local and remote branches as real ref names, so the preview can log
+        # remote-only branches too; checking out origin/x creates a tracking x.
+        branch=$(git for-each-ref --format='%(refname:short)' --exclude='refs/remotes/*/HEAD' refs/heads refs/remotes |
+            fzf --preview 'git log --oneline --graph --date=short --color=always --pretty="format:%C(auto)%cd %h%d %s" {} --') || return
+        branch=${branch#origin/}
+        # A ref named like an option (e.g. "-f" from a remote) would be read
+        # as one by git checkout
+        if [[ $branch == -* ]]; then
+            echo "gcof: refusing branch name starting with '-': $branch" >&2
+            return 1
+        fi
+        git checkout "$branch"
+    }
+fi
+
+# Quick note taking
+note() {
+    local note_dir="$HOME/notes"
+    mkdir -p "$note_dir"
+    local note_file
+    note_file="$note_dir/$(date +%Y-%m-%d).md"
+
+    if [ -z "$1" ]; then
+        nvim "$note_file"
+    else
+        echo "$(date +"%H:%M:%S") - $*" >> "$note_file"
+        echo "Note added to $note_file"
+    fi
+}
+
+# Quick file search
+ff() {
+    find . -type f -iname "*$1*" 2>/dev/null
+}
+
+# Quick directory search
+fd_dir() {
+    find . -type d -iname "*$1*" 2>/dev/null
+}
+
+# Show disk usage of current directory
+usage() {
+    command du -h --max-depth=1 . | sort -h
+}
+
+# Create and navigate to a temporary directory
+tmpd() {
+    local tmpdir
+    tmpdir=$(mktemp -d)
+    echo "Created temporary directory: $tmpdir"
+    cd "$tmpdir" || return 1
+}

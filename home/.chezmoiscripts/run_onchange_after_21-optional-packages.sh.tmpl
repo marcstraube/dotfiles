@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# List optional packages from .chezmoidata/packages.yaml that are not
+# installed. run_onchange: runs on the first apply and again whenever the
+# optional entries change, so deliberately skipped tools do not nag.
+
+{{ $distro := includeTemplate "distro" . -}}
+{{- $server := eq (get . "profile" | default "workstation") "server" -}}
+{{- $extra := ternary "aur" "epel" (eq $distro "arch") -}}
+have() { command -v "$1" >/dev/null 2>&1; }
+optional=()
+
+{{ range (get .packages $distro | default list) -}}
+{{-   if and (get . "optional") (not (and $server (get . "workstation"))) -}}
+{{-     $check := "" -}}
+{{-     if get . "path" -}}{{ $check = printf "[[ -e %s ]]" (get . "path" | quote) }}
+{{-     else -}}{{ $check = printf "have %s" (.bin | quote) }}{{ end -}}
+{{-     $cond := "" -}}
+{{-     if get . "needed_by" -}}{{ $cond = printf "have %s && " (get . "needed_by" | quote) }}{{ end -}}
+{{-     $label := printf "%s (%s%s)" .pkg (ternary (printf "%s, " (upper $extra)) "" (eq (toString (get . $extra)) "true")) (get . "for") -}}
+if {{ $cond }}! {{ $check }}; then optional+=({{ $label | quote }}); fi
+{{   end -}}
+{{ end }}
+if ((${#optional[@]})); then
+    printf 'dotfiles: optional packages not installed:\n' >&2
+    printf '  %s\n' "${optional[@]}" >&2
+fi
+exit 0

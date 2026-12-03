@@ -1,0 +1,226 @@
+# ============================================================================
+# Starship Prompt - Spectrum Powerline Theme
+# Catppuccin-style Powerline with Nerd Font symbols
+# All icons use TOML unicode escapes to prevent encoding loss
+# ============================================================================
+
+"$schema" = 'https://starship.rs/config-schema.json'
+command_timeout = 1000
+scan_timeout = 100
+
+# \ue0b0 = Powerline right separator
+format = """
+${custom.start_local}\
+${custom.start_ssh}\
+$os\
+$username\
+[\ue0c4](bg:magenta fg:blue)\
+$hostname\
+[\ue0c4](bg:cyan fg:magenta)\
+$directory\
+$git_branch\
+$git_commit\
+$git_status\
+$nodejs\
+$python\
+$php\
+$rust\
+$c\
+$time\
+[\ue0b4](fg:green)
+$character"""
+
+# Right prompt: shown by ble.sh (>= 0.4) on the input line and removed from
+# finished lines (prompt_rps1_transient). Plain bash shows only the left side.
+right_format = """$cmd_duration${custom.disk_warning}"""
+
+palette = "spectrum"
+
+[palettes.spectrum]
+# All entries reference ANSI color names so the prompt follows the
+# terminal palette (e.g. hyprdsktp can swap colors at runtime).
+base = "black"
+foreground = "white"
+red = "red"
+green = "green"
+yellow = "yellow"
+blue = "blue"
+magenta = "purple"
+cyan = "cyan"
+bright-red = "bright-red"
+bright-green = "bright-green"
+bright-yellow = "bright-yellow"
+bright-blue = "bright-blue"
+bright-magenta = "bright-purple"
+bright-cyan = "bright-cyan"
+gray = "bright-black"
+light-gray = "white"
+white = "bright-white"
+
+# ============================================================================
+# SSH detection — visible badge at prompt start when remote
+# Not inside tmux: SSH_CONNECTION there is stale (inherited from whoever
+# started the server); the tmux status bar shows "#S @ #h" instead.
+# ============================================================================
+[custom.start_local]
+description = "Round start cap for local sessions"
+when = """test -z "$SSH_CONNECTION" || test -n "$TMUX" """
+format = "[\ue0b6](fg:blue)"
+shell = ["bash", "--noprofile", "--norc"]
+
+[custom.start_ssh]
+description = "Red SSH badge + transition into the blue OS segment"
+when = """test -n "$SSH_CONNECTION" && test -z "$TMUX" """
+format = "[\ue0b6](fg:red)[\uea7a SSH ](bg:red fg:white bold)[\ue0c4](bg:blue fg:red)"
+shell = ["bash", "--noprofile", "--norc"]
+
+# ============================================================================
+# OS Module - Distro logo
+# ============================================================================
+[os]
+disabled = false
+style = "bg:blue fg:base"
+format = "[ $symbol ]($style)"
+
+[os.symbols]
+Arch = "\U000f08c7"
+Linux = "\U000f033d"
+Ubuntu = "\uf31b"
+Fedora = "\uf30a"
+Debian = "\uf306"
+Macos = "\uf179"
+Windows = "\U000f0372"
+
+# ============================================================================
+# Username & Hostname
+# ============================================================================
+[username]
+format = "[$user ]($style)"
+style_user = "bg:blue fg:base bold"
+style_root = "bg:red fg:base bold"
+show_always = true
+
+[hostname]
+format = "[ $hostname ]($style)"
+style = "bg:magenta fg:base bold"
+ssh_only = false
+
+# ============================================================================
+# Directory - with XDG Nerd Font symbols
+# ============================================================================
+[directory]
+# The chain always continues into the green segment: the time is always
+# there, so the cap at its end never needs to know what came before.
+format = "[ $path ]($style)[$read_only]($read_only_style)[\ue0c4](bg:green fg:cyan)"
+style = "bg:cyan fg:base bold"
+read_only_style = "bg:cyan fg:red bold"
+truncation_length = 3
+truncate_to_repo = true
+truncation_symbol = "…/"
+read_only = " \U000f033e"
+
+[directory.substitutions]
+# XDG user directories, English and German names. Icon only (compact):
+"Documents" = "\U000f0219"
+"Dokumente" = "\U000f0219"
+"Downloads" = "\uf019"
+"Music" = "\U000f075a"
+"Musik" = "\U000f075a"
+"Pictures" = "\uf03e"
+"Bilder" = "\uf03e"
+"Projects" = "\U000f0c8b"
+"Projekte" = "\U000f0c8b"
+"Videos" = "\uf008"
+".config" = "\uf013"
+# Icon + Name (readable): append the name to the icon, e.g.
+# "Projekte" = "\U000f0c8b Projekte"
+
+# ============================================================================
+# Green segment: git branch (or commit when detached) and status, language
+# versions and the time. \ue0a0 = branch, \uf417 = commit
+# ============================================================================
+[git_branch]
+format = "[ \ue0a0 $branch ]($style)"
+style = "bg:green fg:base bold"
+
+[git_commit]
+format = "[ \uf417 $hash ]($style)"
+style = "bg:green fg:base bold"
+
+[git_status]
+format = "([$all_status$ahead_behind]($style))"
+style = "bg:green fg:base bold"
+conflicted = "=${count} "
+ahead = "⇡${count} "
+behind = "⇣${count} "
+diverged = "⇕⇡${ahead_count}⇣${behind_count} "
+untracked = "?${count} "
+stashed = '\$${count} '
+modified = "!${count} "
+staged = "+${count} "
+renamed = "»${count} "
+deleted = "✘${count} "
+
+# ============================================================================
+# Languages — shown when the current directory has matching files
+# \ue718 = Node.js, \ue73c = Python, \ue73d = PHP, \ue7a8 = Rust, \ue61e = C
+# ============================================================================
+[nodejs]
+format = "[ \ue718 $version ]($style)"
+style = "bg:green fg:base bold"
+
+[python]
+format = "[ \ue73c $version ]($style)"
+style = "bg:green fg:base bold"
+
+[php]
+format = "[ \ue73d $version ]($style)"
+style = "bg:green fg:base bold"
+
+[rust]
+format = "[ \ue7a8 $version ]($style)"
+style = "bg:green fg:base bold"
+
+[c]
+format = "[ \ue61e $version ]($style)"
+style = "bg:green fg:base bold"
+
+[cmd_duration]
+format = "[\uf252 $duration ](bold yellow)"
+min_time = 2000
+
+[custom.disk_warning]
+description = "Warn when root partition usage exceeds 90%"
+command = "df --output=pcent / | tail -1 | tr -dc '0-9'"
+when = '[ "$(df --output=pcent / | tail -1 | tr -dc 0-9)" -ge 90 ]'
+format = "[\U000f02ca $output% ](bold red)"
+shell = ["bash", "--noprofile", "--norc"]
+
+[time]
+format = "[ \uf017 $time ]($style)"
+style = "bg:green fg:base bold"
+disabled = false
+time_format = "%H:%M"
+
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
+vimcmd_symbol = "[❮](bold green)"
+
+[line_break]
+disabled = false
+
+# ============================================================================
+# Disabled modules
+# ============================================================================
+[aws]
+disabled = true
+
+[gcloud]
+disabled = true
+
+[kubernetes]
+disabled = true
+
+[package]
+disabled = true

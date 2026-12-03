@@ -1,0 +1,45 @@
+# Terminal Core Colors
+background = #1A1A1A
+foreground = #F0F0F0
+cursor-color = #F0F0F0
+
+# Selection Colors
+selection-background = #007ACC
+selection-foreground = #FFFFFF
+
+# Palette — standard ANSI semantics (slots 0-7 normal, 8-15 brighter).
+# Values match the curated starship-prompt palette so the prompt renders
+# identically whether colors come from here or from a dynamic source.
+
+# black
+palette = 0=#1A1A1A
+# red
+palette = 1=#E74856
+# green
+palette = 2=#16C60C
+# yellow
+palette = 3=#F9A825
+# blue
+palette = 4=#3B78FF
+# magenta
+palette = 5=#B4009E
+# cyan
+palette = 6=#13A6E0
+# white
+palette = 7=#F0F0F0
+# bright-black (gray)
+palette = 8=#555555
+# bright-red
+palette = 9=#FF6B6B
+# bright-green
+palette = 10=#4EC9B0
+# bright-yellow
+palette = 11=#FFCC00
+# bright-blue
+palette = 12=#5C9CFF
+# bright-magenta
+palette = 13=#D670D6
+# bright-cyan
+palette = 14=#00D4FF
+# bright-white
+palette = 15=#FFFFFF

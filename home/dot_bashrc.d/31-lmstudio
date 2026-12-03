@@ -1,0 +1,6 @@
+# ============================================================================
+# LM Studio CLI (lms)
+# Only added to PATH when LM Studio is installed on this machine
+# ============================================================================
+
+[ -d "$HOME/.lmstudio/bin" ] && export PATH="$PATH:$HOME/.lmstudio/bin"
