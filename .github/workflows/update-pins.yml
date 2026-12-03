@@ -1,0 +1,50 @@
+# Weekly update pull requests for the pinned dependencies: Claude Code plugin
+# marketplaces and the Neovim plugin lock file. Each job keeps one pull
+# request on a fixed branch up to date. Nothing is merged automatically;
+# merge with squash after reading the upstream changes.
+name: Update pins
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"  # Mondays 05:17 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update-pins
+
+env:
+  NVIM_VERSION: v0.12.6
+  NVIM_SHA256: 474430d53e6264f6d6dd18db42d6dc9df3a1b56ca9e88a325bbf860e1a811d87
+
+jobs:
+  claude-marketplaces:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - run: .github/scripts/update-claude-marketplaces.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  lazy-lock:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Install Neovim
+        run: |
+          curl -fsSLo nvim.tar.gz \
+            "https://github.com/neovim/neovim/releases/download/$NVIM_VERSION/nvim-linux-x86_64.tar.gz"
+          echo "$NVIM_SHA256  nvim.tar.gz" | sha256sum -c -
+          tar -xzf nvim.tar.gz -C "$RUNNER_TEMP"
+          rm nvim.tar.gz
+          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >>"$GITHUB_PATH"
+      - run: .github/scripts/update-lazy-lock.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

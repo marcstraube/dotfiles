@@ -22,7 +22,7 @@ lint() {    # lint <file to check> <name to report>
 }
 
 mapfile -t files < <(git ls-files | grep -E \
-    '^(home/dot_bashrc|home/dot_bashrc\.d/[^/]+|home/dot_claude/.+\.sh|\.githooks/[^/]+)$' |
+    '^(home/dot_bashrc|home/dot_bashrc\.d/[^/]+|home/dot_claude/.+\.sh|\.githooks/[^/]+|\.github/scripts/.+\.sh)$' |
     grep -vE '\.(md|tmpl)$')   # templates are linted rendered, below
 for f in "${files[@]}"; do
     lint "$f" "$f"

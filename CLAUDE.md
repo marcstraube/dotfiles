@@ -58,15 +58,15 @@ the repository, it holds machine-local data (permissions, paths).
 - Try changes without touching `~`:
   `chezmoi --source <repo> --destination <tmpdir> apply --exclude scripts`.
 - Render a script template: `chezmoi execute-template < home/.chezmoiscripts/<file>`.
-- `.githooks/pre-push` runs `bash -n` and `shellcheck` on shell files and
-  rendered script templates and rejects raw Private Use Area characters;
-  run it before pushing.
+- `.githooks/pre-push` runs `bash -n` and `shellcheck` on shell files
+  (including `.github/scripts/`) and rendered script templates and rejects raw
+  Private Use Area characters; run it before pushing.
 
 ## Git
 
 - Plain `git` in this repository.
 - Commit format `type(scope): message`; types `feat`, `fix`, `chore`,
-  `refactor`, `docs`; scopes `bash`, `claude`, `chezmoi`, `ghostty`, `git`, `nvim`,
+  `refactor`, `docs`; scopes `bash`, `claude`, `chezmoi`, `ci`, `ghostty`, `git`, `nvim`,
   `starship`, `tmux` (`docs` may go without a scope).
 - Commits are GPG-signed. Show the diff and message before committing.
 

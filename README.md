@@ -76,8 +76,9 @@ are written into it on every apply, everything else Claude Code stores there
 Third-party plugin marketplaces in that file are pinned to a commit (`ref`
 with the full SHA; needs Claude Code 2.1.324 or later), because plugins can
 run hooks with your rights. To update one, read the upstream changes since the
-pinned commit, put the new SHA into `ref`, run `chezmoi apply`, then
-`claude plugin marketplace add <owner>/<repo>#<sha>`. Until then the plugins of
+pinned commit, put the new SHA into `ref` (the weekly update pull request does
+this, see [Update pull requests](#update-pull-requests)), run `chezmoi apply`,
+then `claude plugin marketplace add <owner>/<repo>#<sha>`. Until then the plugins of
 that marketplace do not load, because the added marketplace no longer matches
 the setting; `claude plugin marketplace update` stays on the pinned commit.
 The official Anthropic marketplace cannot be pinned this way.
@@ -137,6 +138,25 @@ Arch as well; the script then skips it.
 `~/.bashrc.d/99-custom-aliases` is created once for `mkalias`/`rmalias` and
 never overwritten.
 
+## Update pull requests
+
+[`.github/workflows/update-pins.yml`](.github/workflows/update-pins.yml) runs
+every Monday (or by hand from the Actions tab) and keeps up to two pull
+requests open:
+
+- **Claude Code plugin marketplaces** – moves each pinned `ref` to the
+  upstream HEAD; the pull request links the upstream changes and warns about
+  changed hooks, servers, manifests and executables.
+- **Neovim plugins** – runs `:Lazy update` with the repository's config in a
+  clean environment; the pull request links the changes of every plugin.
+
+Nothing is merged automatically. Read the changes, then merge with
+**squash**: the bot commits are unsigned, and `main` accepts only signed
+commits (GitHub signs the squash commit). Afterwards run `chezmoi update` and
+the steps listed in the pull request. The workflow needs *Allow GitHub
+Actions to create and approve pull requests* in the repository settings
+(Actions → General).
+
 ## Theming
 
 Every themed tool ships static default colors and works on its own. A desktop
@@ -169,6 +189,7 @@ use the terminal's ANSI palette and follow whatever colors the terminal has.
 │   └── dot_config/         # atuin, blesh, ghostty, nvim, starship, systemd, tmux
 ├── docs/                   # documentation and the cheat sheet
 ├── .githooks/pre-push      # bash -n + shellcheck (also on rendered templates), raw PUA check
+├── .github/                # weekly update pull requests (workflow + scripts)
 └── CLAUDE.md               # instructions for Claude Code in this repository
 ```
 
@@ -183,7 +204,7 @@ before using them, e.g. `32-ollama.tmpl` → `32-ollama`.
 ## Commits
 
 Commits follow `type(scope): message` with the scopes `bash`, `claude`,
-`chezmoi`, `ghostty`, `git`, `nvim`, `starship` and `tmux`. The pre-push hook lints all shell
+`chezmoi`, `ci`, `ghostty`, `git`, `nvim`, `starship` and `tmux`. The pre-push hook lints all shell
 files; install `shellcheck` to get more than `bash -n`.
 
 ## License
