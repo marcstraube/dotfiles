@@ -30,13 +30,14 @@ chezmoi init --source ~/src/dotfiles --apply
 
 `chezmoi init` asks once for your Git name, e-mail and signing key (leave the
 key empty to commit unsigned), for the URL of an Ollama server (leave it
-empty without one) and for the machine profile; the answers stay in the local
-chezmoi config.
+empty without one), for the machine profile and whether to check hourly for
+new dotfiles commits (default: yes on workstations, see
+[Daily use](#daily-use)); the answers stay in the local chezmoi config.
 
 | Profile       | Installs |
 |---------------|----------|
 | `workstation` | everything |
-| `server`      | shell, tmux, prompt, git, atuin, ble.sh and the nvim core without plugins; leaves out Claude Code, Ghostty, nvim plugins, LM Studio, Ollama and the update timer |
+| `server`      | shell, tmux, prompt, git, atuin, ble.sh and the nvim core without plugins; leaves out Claude Code, Ghostty, nvim plugins, LM Studio, Ollama and the update timers |
 
 For unattended setups pass the answers as flags, e.g.
 `chezmoi init --promptChoice "Machine profile=server" ...`, or write
@@ -56,10 +57,15 @@ the repository as usual.
 |---------------------------|--------|
 | `chezmoi status` / `diff` | What differs between the repository and `~` |
 | `chezmoi apply`           | Bring `~` in line with the repository, run setup scripts |
+| `dotup`                   | Show and pull new commits, apply, update Claude Code marketplaces and nvim plugins |
 | `chezmoi update`          | `git pull` + apply (on other machines) |
 | `chezmoi add <file>`      | Start tracking a file |
 | `chezmoi cd`              | Shell in the repository |
 | `chezmoi doctor`          | Check the setup |
+
+`dotup` stops without changing anything when the repository has
+uncommitted changes or local commits that diverge from upstream. The login
+banner shows `Dotfiles: N new commits` when the hourly check found some.
 
 Some files are **copies** instead of symlinks: templates (`*.tmpl`),
 executable scripts (`executable_*`) and files created only once
@@ -129,11 +135,17 @@ needs a newer glibc.
 | `21-optional-packages` | when the list changes | Report missing optional packages |
 | `30-systemd-user-timers` | when a unit changes | Enable the installed user timers in `~/.config/systemd/user/` |
 
-The only timer, `checkupdates.timer`, counts pending updates every hour for
-the login banner (`05-banner`); it needs `checkupdates` from `pacman-contrib`,
-so [`home/.chezmoiignore`](home/.chezmoiignore) leaves it out on other
-systems. Add `.config/systemd/user/checkupdates.*` there to leave it out on
-Arch as well; the script then skips it.
+Two timers feed the login banner (`05-banner`) every hour:
+
+- `checkupdates.timer` counts pending package updates; it needs
+  `checkupdates` from `pacman-contrib`, so
+  [`home/.chezmoiignore`](home/.chezmoiignore) leaves it out on other
+  systems. Add `.config/systemd/user/checkupdates.*` there to leave it out on
+  Arch as well; the script then skips it.
+- `dotfiles-check.timer` fetches the repository and counts the new upstream
+  commits (`~/.local/bin/dotfiles-check`; GitHub over HTTPS, so an SSH key on
+  a hardware token is not needed). It only fetches; `dotup` brings them in.
+  Installed when `chezmoi init` was answered with yes.
 
 `~/.bashrc.d/99-custom-aliases` is created once for `mkalias`/`rmalias` and
 never overwritten.
@@ -187,6 +199,7 @@ use the terminal's ANSI palette and follow whatever colors the terminal has.
 │   ├── dot_bashrc, dot_bashrc.d/, dot_inputrc
 │   ├── dot_claude/
 │   ├── dot_gitconfig.tmpl
+│   ├── dot_local/bin/      # dotfiles-check (hourly update check, used by dotup)
 │   └── dot_config/         # atuin, blesh, ghostty, nvim, starship, systemd, tmux
 ├── docs/                   # documentation and the cheat sheet
 ├── .githooks/pre-push      # bash -n + shellcheck (also on rendered templates), raw PUA check

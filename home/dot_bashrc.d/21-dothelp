@@ -123,6 +123,7 @@ dothelp() {
         _dothelp_item "gclean" "git clean -fd"
         _dothelp_item "gwip" "Quick WIP commit"
         _dothelp_section "Dotfiles (chezmoi)"
+        _dothelp_item "dotup" "Pull new commits, apply, update Claude marketplaces + nvim plugins"
         _dothelp_item "chezmoi status / diff" "What differs between repo and ~"
         _dothelp_item "chezmoi apply" "Bring ~ in line with the repo, run setup scripts"
         _dothelp_item "chezmoi update" "git pull + apply"

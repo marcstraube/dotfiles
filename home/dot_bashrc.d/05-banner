@@ -125,6 +125,17 @@ case "$_banner_parent" in
                 _add_info "Updates:" "$updates packages" "$y"
             fi
 
+            # New dotfiles commits (read from cache, populated by
+            # dotfiles-check.timer; reset by dotup)
+            local dotfiles=0
+            cache_file="${XDG_CACHE_HOME:-$HOME/.cache}/banner-dotfiles"
+            [ -f "$cache_file" ] && dotfiles=$(< "$cache_file")
+            if [ "${dotfiles:-0}" -gt 0 ] 2>/dev/null; then
+                local commits=commits
+                [ "$dotfiles" -eq 1 ] && commits=commit
+                _add_info "Dotfiles:" "$dotfiles new $commits, run dotup" "$y"
+            fi
+
             unset -f _add_info
 
             # Print side by side

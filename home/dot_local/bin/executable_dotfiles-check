@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Fetch the dotfiles repository and count the commits the local branch is
+# behind its upstream. Prints the count and stores it for the login banner
+# (05-banner). Run hourly by dotfiles-check.timer and by dotup; it never
+# changes the working tree or the local branch.
+set -euo pipefail
+
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/banner-dotfiles
+
+command -v chezmoi >/dev/null 2>&1 || exit 0
+repo=$(chezmoi execute-template '{{ .chezmoi.workingTree }}' 2>/dev/null) || exit 0
+upstream=$(git -C "$repo" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null) || exit 0
+remote=${upstream%%/*}
+branch=${upstream#*/}
+url=$(git -C "$repo" remote get-url "$remote")
+
+# An SSH key on a hardware token needs a touch; GitHub repositories are read
+# over HTTPS instead (public repositories need no login). Never prompt.
+case $url in
+    git@github.com:*) url=https://github.com/${url#git@github.com:} ;;
+    ssh://git@github.com/*) url=https://github.com/${url#ssh://git@github.com/} ;;
+esac
+GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes" \
+    git -C "$repo" fetch --quiet "$url" "+refs/heads/$branch:refs/remotes/$upstream"
+
+count=$(git -C "$repo" rev-list --count "HEAD..$upstream")
+mkdir -p "${cache%/*}"
+echo "$count" >"$cache"
+echo "$count"

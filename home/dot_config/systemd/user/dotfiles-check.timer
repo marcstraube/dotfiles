@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodically check for new dotfiles commits
+
+[Timer]
+OnBootSec=3min
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

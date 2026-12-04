@@ -20,7 +20,7 @@ and `dothelp` in the shell; `dothelp keys` shows the cheat sheet and
 ├── 11-aliases-modern   # eza, bat, ripgrep, fd, zoxide, dust, duf, btop, procs
 ├── 12-aliases-git      # Git aliases
 ├── 13-aliases-nvim     # Neovim aliases
-├── 20-functions        # extract, compress, mkcd, fuzzy helpers, notes, mkalias
+├── 20-functions        # extract, compress, mkcd, fuzzy helpers, notes, mkalias, dotup
 ├── 21-dothelp          # `dothelp` quick reference
 ├── 30-nvm              # Node Version Manager, lazy loaded
 ├── 31-lmstudio         # LM Studio CLI in PATH (if installed)
@@ -94,6 +94,12 @@ needs `AllowTcpForwarding` on the jump host.
 mkalias <name> "<command>"   # stored in ~/.bashrc.d/99-custom-aliases
 rmalias <name>
 ```
+
+**Dotfiles updates.** `dotup` fetches the repository, shows the new commits,
+fast-forwards to them, runs `chezmoi apply`, adds Claude Code marketplaces
+again whose pinned commit changed and runs `:Lazy restore` in Neovim. It stops
+on uncommitted changes or a diverged branch. The login banner shows how many
+new commits the hourly `dotfiles-check.timer` found.
 
 ## Examples
 

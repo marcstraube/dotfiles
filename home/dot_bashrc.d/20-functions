@@ -185,3 +185,61 @@ tmpd() {
     echo "Created temporary directory: $tmpdir"
     cd "$tmpdir" || return 1
 }
+
+# Update the dotfiles: show and fast-forward to the new upstream commits,
+# chezmoi apply, re-add Claude Code marketplaces whose pinned commit changed
+# and move the Neovim plugins to lazy-lock.json. Stops on local changes or a
+# diverged branch instead of merging.
+dotup() {
+    if ! command -v chezmoi &>/dev/null || ! command -v dotfiles-check &>/dev/null; then
+        echo "dotup: chezmoi or dotfiles-check not found" >&2
+        return 1
+    fi
+    local repo new
+    repo=$(chezmoi execute-template '{{ .chezmoi.workingTree }}') || return 1
+    new=$(dotfiles-check) || { echo "dotup: fetch failed" >&2; return 1; }
+
+    if [ "${new:-0}" -gt 0 ]; then
+        git -C "$repo" log --oneline 'HEAD..@{u}'
+        if [ -n "$(git -C "$repo" status --porcelain --untracked-files=no)" ]; then
+            echo "dotup: local changes in $repo; commit or stash them first" >&2
+            return 1
+        fi
+        if ! git -C "$repo" merge --ff-only --quiet '@{u}'; then
+            echo "dotup: local commits diverge from upstream; rebase or merge by hand" >&2
+            return 1
+        fi
+    else
+        echo "dotup: no new commits"
+    fi
+
+    chezmoi apply || return 1
+    _dotup_claude_marketplaces
+    _dotup_nvim_plugins
+    echo 0 >"${XDG_CACHE_HOME:-$HOME/.cache}/banner-dotfiles"
+}
+
+# A changed pin (source.ref) in ~/.claude/settings.json takes effect only after
+# the marketplace is added again at that commit.
+_dotup_claude_marketplaces() {
+    command -v claude &>/dev/null && command -v jq &>/dev/null || return 0
+    local settings=$HOME/.claude/settings.json installed name repo ref
+    [ -f "$settings" ] || return 0
+    installed=$(claude plugin marketplace list --json 2>/dev/null) || return 0
+    while IFS=$'\t' read -r name repo ref; do
+        echo "dotup: adding Claude Code marketplace $name at ${ref:0:7}"
+        claude plugin marketplace add "$repo#$ref"
+    done < <(jq -r --argjson have "$installed" '.extraKnownMarketplaces // {} | to_entries[]
+        | select(.value.source.source == "github" and .value.source.ref != null)
+        | select(.key as $k | .value.source.ref as $r
+            | any($have[]; .name == $k and .ref == $r) | not)
+        | [.key, .value.source.repo, .value.source.ref] | @tsv' "$settings")
+}
+
+_dotup_nvim_plugins() {
+    command -v nvim &>/dev/null || return 0
+    [ -d "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy/lazy.nvim" ] || return 0
+    echo "dotup: moving Neovim plugins to lazy-lock.json"
+    nvim --headless "+Lazy! restore" +qa &>/dev/null ||
+        echo "dotup: Lazy restore failed; run :Lazy restore in Neovim" >&2
+}

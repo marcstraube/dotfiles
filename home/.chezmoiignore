@@ -9,6 +9,12 @@
 .config/systemd/user/checkupdates.timer
 {{- end }}
 
+{{- if not (dig "dotfiles" "checkUpdates" (eq $profile "workstation") .) }}
+# Hourly check for new dotfiles commits: off (asked on chezmoi init)
+.config/systemd/user/dotfiles-check.service
+.config/systemd/user/dotfiles-check.timer
+{{- end }}
+
 {{- if eq $profile "server" }}
 # Server profile: shell, tmux, prompt, git and the nvim core only
 .claude
