@@ -1,7 +1,7 @@
 # Weekly update pull requests for the pinned dependencies: Claude Code plugin
 # marketplaces and the Neovim plugin lock file. Each job keeps one pull
 # request on a fixed branch up to date. Nothing is merged automatically;
-# merge with squash after reading the upstream changes.
+# merge (merge commit) after reading the upstream changes.
 name: Update pins
 
 on:
@@ -26,6 +26,8 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - run: .github/scripts/update-claude-marketplaces.sh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -37,6 +39,8 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - name: Install Neovim
         run: |
           curl -fsSLo nvim.tar.gz \

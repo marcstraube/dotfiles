@@ -151,11 +151,12 @@ requests open:
   clean environment; the pull request links the changes of every plugin.
 
 Nothing is merged automatically. Read the changes, then merge with
-**squash**: the bot commits are unsigned, and `main` accepts only signed
-commits (GitHub signs the squash commit). Afterwards run `chezmoi update` and
-the steps listed in the pull request. The workflow needs *Allow GitHub
-Actions to create and approve pull requests* in the repository settings
-(Actions → General).
+**Create a merge commit**. `main` accepts only signed commits: the workflow
+creates its commit through the GitHub API, which signs it, and GitHub signs
+the merge commit; squash and rebase are blocked for pull requests you did not
+open. Afterwards run `chezmoi update` and the steps listed in the pull
+request. The workflow needs *Allow GitHub Actions to create and approve pull
+requests* in the repository settings (Actions → General).
 
 ## Theming
 

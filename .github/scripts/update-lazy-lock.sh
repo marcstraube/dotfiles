@@ -30,7 +30,7 @@ cp "$XDG_CONFIG_HOME/nvim/lazy-lock.json" "$lock"
     echo
     echo "> [!IMPORTANT]"
     echo "> Plugins run with your rights inside Neovim. Read the changes before"
-    echo "> merging. **Do not merge unread. Merge with squash.**"
+    echo "> merging. **Do not merge unread. Merge with a merge commit.**"
     echo
     echo "| Plugin | Change |"
     echo "|--------|--------|"

@@ -19,7 +19,7 @@ sensitive='(^|/)(hooks/|bin/|\.mcp\.json$|\.lsp\.json$|plugin\.json$|marketplace
     echo
     echo "> [!IMPORTANT]"
     echo "> Plugins run hooks and servers with your rights. Read the upstream"
-    echo "> changes before merging. **Do not merge unread. Merge with squash.**"
+    echo "> changes before merging. **Do not merge unread. Merge with a merge commit.**"
 } >"$body"
 
 while IFS=$'\t' read -r name repo old; do
