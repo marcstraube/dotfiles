@@ -188,8 +188,8 @@ tmpd() {
 
 # Update the dotfiles: show and fast-forward to the new upstream commits,
 # chezmoi apply, re-add Claude Code marketplaces whose pinned commit changed
-# and move the Neovim plugins to lazy-lock.json. Stops on local changes or a
-# diverged branch instead of merging.
+# and move the Neovim plugins to lazy-lock.json. Stops on uncommitted changes,
+# a diverged branch or untracked files in the way instead of merging.
 dotup() {
     if ! command -v chezmoi &>/dev/null || ! command -v dotfiles-check &>/dev/null; then
         echo "dotup: chezmoi or dotfiles-check not found" >&2
@@ -205,8 +205,10 @@ dotup() {
             echo "dotup: local changes in $repo; commit or stash them first" >&2
             return 1
         fi
+        # git names the reason: local commits that diverge, or untracked
+        # files the new commits would overwrite.
         if ! git -C "$repo" merge --ff-only --quiet '@{u}'; then
-            echo "dotup: local commits diverge from upstream; rebase or merge by hand" >&2
+            echo "dotup: cannot fast-forward (see above); nothing was changed" >&2
             return 1
         fi
     else

@@ -64,7 +64,8 @@ the repository as usual.
 | `chezmoi doctor`          | Check the setup |
 
 `dotup` stops without changing anything when the repository has
-uncommitted changes or local commits that diverge from upstream. The login
+uncommitted changes, local commits that diverge from upstream or untracked
+files the new commits would overwrite. The login
 banner shows `Dotfiles: N new commits` when the hourly check found some.
 
 Some files are **copies** instead of symlinks: templates (`*.tmpl`),

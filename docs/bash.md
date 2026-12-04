@@ -98,7 +98,7 @@ rmalias <name>
 **Dotfiles updates.** `dotup` fetches the repository, shows the new commits,
 fast-forwards to them, runs `chezmoi apply`, adds Claude Code marketplaces
 again whose pinned commit changed and runs `:Lazy restore` in Neovim. It stops
-on uncommitted changes or a diverged branch. The login banner shows how many
+on uncommitted changes, a diverged branch or untracked files in the way. The login banner shows how many
 new commits the hourly `dotfiles-check.timer` found.
 
 ## Examples

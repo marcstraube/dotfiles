@@ -20,8 +20,10 @@ case $url in
     git@github.com:*) url=https://github.com/${url#git@github.com:} ;;
     ssh://git@github.com/*) url=https://github.com/${url#ssh://git@github.com/} ;;
 esac
+# --no-prune: a fetch of one branch has nothing to prune (fetch.prune would
+# otherwise apply).
 GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes" \
-    git -C "$repo" fetch --quiet "$url" "+refs/heads/$branch:refs/remotes/$upstream"
+    git -C "$repo" fetch --quiet --no-prune "$url" "+refs/heads/$branch:refs/remotes/$upstream"
 
 count=$(git -C "$repo" rev-list --count "HEAD..$upstream")
 mkdir -p "${cache%/*}"
