@@ -158,7 +158,6 @@
   "model": "opus",
   "cleanupPeriodDays": 60,
   "feedbackSurveyRate": 0,
-  "crossSessionInbound": "hold",
   "isolatePeerMachines": true,
   "env": {
     "DISABLE_ERROR_REPORTING": "1"
